@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Бронирование - Студенческое пространство</title>
+    <style>
+        body { font-family: Arial; margin: 40px; background: #f5f5f5; }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1, h2 { color: #333; }
+        .room-info {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+        .working-hours {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            color: #856404;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .required-field label::after {
+            content: " *";
+            color: red;
+        }
+        input[type="date"], input[type="time"], input[type="text"], input[type="tel"], textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            box-sizing: border-box;
+        }
+        input[type="time"] {
+            font-family: monospace;
+        }
+        .btn {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn:hover { opacity: 0.9; }
+        .flash-message {
+            padding: 10px;
+            margin: 10px 0;
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            border-radius: 3px;
+        }
+        .error-message {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 3px;
+        }
+        .bookings-list {
+            margin-top: 40px;
+            border-top: 2px solid #eee;
+            padding-top: 20px;
+        }
+        .booking-item {
+            background: #f9f9f9;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #4CAF50;
+            border-radius: 0 5px 5px 0;
+        }
+        .booking-item.taken {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+        .booking-time {
+            font-weight: bold;
+            color: #4CAF50;
+            font-size: 1.1em;
+        }
+        .booking-item.taken .booking-time {
+            color: #f44336;
+        }
+        .booking-details {
+            margin-top: 8px;
+            padding-left: 10px;
+            border-left: 2px solid #eee;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #4CAF50;
+            text-decoration: none;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .hint {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        .time-limit {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 0.95em;
+        }
+        .required-note {
+            color: red;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <p><a href="/" class="back-link">← На главную</a></p>
+        
+        <h1>🏛️ Бронирование Студенческого пространства</h1>
+        
+        <div class="room-info">
+            <h2>{{ room.name }}</h2>
+            <p>👥 Вместимость: {{ room.capacity }} человек</p>
+        </div>
+        
+        <!-- Информация о времени работы -->
+        <div class="working-hours">
+            <strong>🕒 Время работы пространства:</strong> с 8:30 до 22:00 ежедневно
+        </div>
+        
+        <!-- Flash-сообщения -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="error-message">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Форма бронирования -->
+        <h2>📝 Новое бронирование</h2>
+        
+        <div class="time-limit">
+            <strong>⏰ Обратите внимание:</strong>
+            <ul style="margin: 5px 0 0 20px;">
+                <li>Можно бронировать только с 8:30 до 22:00</li>
+                <li>Минимальный шаг бронирования - <strong>15 минут</strong></li>
+                <li>Все поля обязательны для заполнения (<span style="color: red;">*</span>)</li>
+            </ul>
+        </div>
+        
+        <form method="post" accept-charset="UTF-8">
+            <div class="form-group required-field">
+                <label>Дата:</label>
+                <input type="date" name="date" required min="{{ now().strftime('%Y-%m-%d') }}">
+            </div>
+            
+            <div class="form-group required-field">
+                <label>Время начала:</label>
+                <input type="time" name="start_time" required 
+                       min="08:30" max="22:00" step="900">
+                <div class="hint">⏱️ Доступно с 8:30 до 22:00 (шаг 15 минут)</div>
+            </div>
+            
+            <div class="form-group required-field">
+                <label>Время окончания:</label>
+                <input type="time" name="end_time" required 
+                       min="08:30" max="22:00" step="900">
+                <div class="hint">⏱️ Доступно с 8:30 до 22:00 (шаг 15 минут)</div>
+            </div>
+            
+            <div class="form-group required-field">
+                <label>ФИО ответственного:</label>
+                <input type="text" name="contact_person" required 
+                       placeholder="Иванов Иван Иванович">
+            </div>
+            
+            <div class="form-group required-field">
+                <label>Контактный номер телефона:</label>
+                <input type="tel" name="contact_phone" required 
+                       placeholder="+7 (999) 123-45-67">
+            </div>
+            
+            <div class="form-group required-field">
+                <label>Объединение / Цель мероприятия:</label>
+                <textarea name="organization" rows="3" required 
+                          placeholder="Например: Студенческий совет, Киберспортивный клуб, Проведение лекции, Совещание и т.д."></textarea>
+            </div>
+            
+            <button type="submit" class="btn">✅ Забронировать</button>
+        </form>
+        
+        <!-- Список существующих бронирований -->
+        <div class="bookings-list">
+            <h2>📋 Текущие бронирования</h2>
+            {% if bookings %}
+                {% for booking in bookings %}
+                    <div class="booking-item {% if booking.user_id == current_user.id %}taken{% endif %}">
+                        <div class="booking-time">{{ booking.date }} | {{ booking.start_time }} - {{ booking.end_time }}</div>
+                        <div class="booking-details">
+                            <div><strong>Ответственный:</strong> {{ booking.contact_person }}</div>
+                            <div><strong>Телефон:</strong> {{ booking.contact_phone }}</div>
+                            <div><strong>Объединение/Цель:</strong> {{ booking.organization }}</div>
+                            {% if booking.user_id == current_user.id %}
+                                <div><small style="color: #4CAF50;">✓ Ваше бронирование</small></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>✨ Пока нет бронирований на эту комнату</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

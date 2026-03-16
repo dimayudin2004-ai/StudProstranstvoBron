@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Админ-панель - Студенческое пространство</title>
+    <style>
+        body { font-family: Arial; margin: 40px; background: #f5f5f5; }
+        h1 { color: #333; }
+        .section { 
+            background: white; 
+            border: 1px solid #ddd; 
+            padding: 20px; 
+            margin: 20px 0; 
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        table { 
+            border-collapse: collapse; 
+            width: 100%; 
+            background: white;
+        }
+        th, td { 
+            border: 1px solid #ddd; 
+            padding: 10px; 
+            text-align: left; 
+        }
+        th { 
+            background-color: #4CAF50; 
+            color: white; 
+        }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .btn { 
+            background: #4CAF50; 
+            color: white; 
+            padding: 8px 15px; 
+            text-decoration: none; 
+            border-radius: 3px;
+            display: inline-block;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-danger { 
+            background: #f44343; 
+        }
+        .btn:hover { opacity: 0.8; }
+        input[type="text"], input[type="number"] {
+            padding: 8px;
+            width: 300px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+        .back-link {
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+        .flash-message {
+            padding: 10px;
+            margin: 10px 0;
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            border-radius: 3px;
+        }
+        .warning-message {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            color: #856404;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏛️ Бронирование Студенческого пространства</h1>
+    <h2>👨‍💼 Административная панель</h2>
+    <p><a href="/" class="back-link">← Вернуться на главную</a></p>
+    
+    <!-- Flash-сообщения -->
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash-message">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <!-- Добавление новой комнаты -->
+    <div class="section">
+        <h2>➕ Добавить новое помещение</h2>
+        <form method="post" action="/admin/add_room">
+            <div>
+                <label><strong>Название помещения:</strong></label><br>
+                <input type="text" name="name" placeholder="Например: Креативное пространство" required>
+            </div>
+            <div>
+                <label><strong>Вместимость (человек):</strong></label><br>
+                <input type="number" name="capacity" min="1" value="10" required>
+            </div>
+            <div>
+                <input type="submit" value="Добавить помещение" class="btn">
+            </div>
+        </form>
+    </div>
+    
+    <!-- Управление комнатами -->
+    <div class="section">
+        <h2>🏢 Управление помещениями</h2>
+        {% if rooms %}
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Вместимость</th>
+                <th>Действия</th>
+            </tr>
+            {% for room in rooms %}
+            <tr>
+                <td>{{ room.id }}</td>
+                <td>{{ room.name }}</td>
+                <td>{{ room.capacity }} чел.</td>
+                <td>
+                    <a href="/admin/delete_room/{{ room.id }}" class="btn btn-danger" onclick="return confirm('Вы уверены, что хотите удалить помещение "{{ room.name }}"?\n\nВНИМАНИЕ: Будут удалены ВСЕ бронирования для этой комнаты!')">Удалить</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p>Пока нет ни одного помещения. Добавьте первое!</p>
+        {% endif %}
+    </div>
+    
+    <!-- Управление пользователями -->
+    <div class="section">
+        <h2>👥 Управление пользователями</h2>
+        {% if users %}
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Логин</th>
+                <th>Статус</th>
+                <th>Действия</th>
+            </tr>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td>{{ user.username }}</td>
+                <td>
+                    {% if user.is_admin %}
+                        <span style="color: green; font-weight: bold;">Администратор</span>
+                    {% else %}
+                        <span style="color: gray;">Пользователь</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="/admin/make_admin/{{ user.id }}" class="btn" onclick="return confirm('Изменить права пользователя {{ user.username }}?')">
+                        {% if user.is_admin %}
+                            Снять права админа
+                        {% else %}
+                            Сделать администратором
+                        {% endif %}
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p>Нет зарегистрированных пользователей.</p>
+        {% endif %}
+    </div>
+    
+    <!-- Все бронирования с кнопкой экспорта -->
+    <div class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h2 style="margin: 0;">📅 Все бронирования</h2>
+            <a href="/admin/export_bookings" class="btn" style="background: #2196F3;">📥 Экспорт в CSV</a>
+        </div>
+        
+        {% if bookings %}
+        <div class="warning-message">
+            <strong>Всего бронирований:</strong> {{ bookings|length }}
+        </div>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Пользователь</th>
+                <th>Помещение</th>
+                <th>Дата</th>
+                <th>Время</th>
+                <th>ФИО</th>
+                <th>Телефон</th>
+                <th>Объединение/Цель</th>
+                <th>Действия</th>
+            </tr>
+            {% for booking in bookings %}
+            <tr>
+                <td>{{ booking.id }}</td>
+                <td><strong>{{ booking.user.username }}</strong></td>
+                <td>{{ booking.room.name }}</td>
+                <td>{{ booking.date }}</td>
+                <td>{{ booking.start_time }} - {{ booking.end_time }}</td>
+                <td>{{ booking.contact_person }}</td>
+                <td>{{ booking.contact_phone }}</td>
+                <td>{{ booking.organization }}</td>
+                <td>
+                    <a href="/admin/delete_booking/{{ booking.id }}" class="btn btn-danger" onclick="return confirm('Удалить бронирование?')">Удалить</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p>Пока нет ни одного бронирования.</p>
+        {% endif %}
+    </div>
+</body>
+</html>
